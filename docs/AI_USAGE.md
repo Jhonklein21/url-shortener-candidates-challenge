@@ -67,3 +67,20 @@
   client-side sums over the page list; in-memory rate limiter over Redis (documented as
   production follow-up, single-process delivery).
 - Commit: (see git log)
+
+## Step 5 — Reusable UI with Radix primitives
+
+- Goal/plan: replace the intentionally ugly UI with a clean, consistent interface: reusable
+  components (Button, Input, Card, Alert, Badge, Label), shorten form with loading state and
+  inline errors, links table with click statistics, copy-to-clipboard, empty state, a11y basics.
+- Representative prompt(s): "Generate shadcn-style Button/Input/Card components with Radix Slot,
+  cva and tailwind-merge without the shadcn CLI."
+- AI output accepted/adjusted/rejected: component skeletons accepted with tweaks (no dark mode,
+  single neutral palette, focus rings); hand-adjusted the table to truncate long URLs with a
+  title attribute and to keep copy buttons in both the result alert and the table.
+- Verification: `pnpm typecheck` OK; SSR smoke shows header, form, stats badges and table rows;
+  POST still returns the short link rendered inside the success alert.
+- Own decision/tradeoff: skipped the shadcn CLI (monorepo friction in the timebox) and built the
+  five primitives directly on Radix Slot/Label + cva + cn(); loading state via `useNavigation`
+  instead of custom pending flags.
+- Commit: (see git log)

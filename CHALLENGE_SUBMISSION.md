@@ -24,6 +24,11 @@ Refactor delivered in blocks, one commit per block (see `git log`):
    (server-side count/aggregate); action responds 400 for invalid URLs and 429 when the per-IP
    creation limit is hit (sliding window, 10/10min, in memory — limitation documented below).
    Security headers on every response, and a friendlier 404 page.
+5. **Clean, reusable UI**: the deliberately ugly page was replaced with a consistent neutral
+   design. Reusable primitives built on Radix Slot/Label + cva + tailwind-merge (Button, Input,
+   Card, Alert, Badge, Label), a shorten form with loading state (`useNavigation`), inline error
+   feedback (`aria-live`), copy-to-clipboard, and a links table showing short link, original URL,
+   clicks, last click and creation date with an empty state. SSR-rendered and responsive.
 
 ## What I Would Do With More Time
 
