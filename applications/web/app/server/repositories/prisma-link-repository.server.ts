@@ -4,6 +4,7 @@ import { DuplicateCodeError } from "@url-shortener/engine";
 import type {
   CreateLinkInput,
   LinkRepository,
+  LinkStats,
   ShortLink,
 } from "@url-shortener/engine";
 
@@ -62,5 +63,13 @@ export class PrismaLinkRepository implements LinkRepository {
       orderBy: { createdAt: "desc" },
       take: limit,
     });
+  }
+
+  async stats(): Promise<LinkStats> {
+    const [totalLinks, aggregate] = await Promise.all([
+      this.prisma.link.count(),
+      this.prisma.link.aggregate({ _sum: { clicks: true } }),
+    ]);
+    return { totalLinks, totalClicks: aggregate._sum.clicks ?? 0 };
   }
 }

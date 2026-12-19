@@ -3,7 +3,7 @@ import {
   generateShortCode,
   SHORT_CODE_LENGTH,
 } from "@url-shortener/engine";
-import type { LinkRepository, ShortLink } from "@url-shortener/engine";
+import type { LinkRepository, LinkStats, ShortLink } from "@url-shortener/engine";
 
 export const MAX_CODE_ATTEMPTS = 5;
 
@@ -50,5 +50,9 @@ export class LinkService {
 
   listLinks(limit = 100): Promise<ShortLink[]> {
     return this.repository.list(limit);
+  }
+
+  getStats(): Promise<LinkStats> {
+    return this.repository.stats();
   }
 }

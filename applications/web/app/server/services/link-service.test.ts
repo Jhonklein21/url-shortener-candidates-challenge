@@ -44,6 +44,12 @@ class FakeRepository implements LinkRepository {
   async list(limit: number): Promise<ShortLink[]> {
     return [...this.store.values()].slice(0, limit);
   }
+
+  async stats() {
+    let totalClicks = 0;
+    for (const link of this.store.values()) totalClicks += link.clicks;
+    return { totalLinks: this.store.size, totalClicks };
+  }
 }
 
 describe("LinkService.createShortLink", () => {
@@ -111,5 +117,17 @@ describe("LinkService.listLinks", () => {
 
     const links = await service.listLinks(1);
     expect(links).toHaveLength(1);
+  });
+});
+
+describe("LinkService.getStats", () => {
+  it("aggregates totals from the repository", async () => {
+    const repo = new FakeRepository(0);
+    const service = new LinkService(repo);
+
+    const created = await service.createShortLink("https://one.com");
+    await service.resolveAndTrack(created.code);
+
+    expect(await service.getStats()).toEqual({ totalLinks: 1, totalClicks: 1 });
   });
 });

@@ -20,6 +20,10 @@ Refactor delivered in blocks, one commit per block (see `git log`):
    `UPDATE ... increment` (no read-modify-write race). SQLite was chosen so the reviewer runs
    one command with zero infrastructure; the repository port makes a later switch to Postgres
    a config change.
+4. **HTTP contract + abuse protection**: index loader returns recent links plus aggregate stats
+   (server-side count/aggregate); action responds 400 for invalid URLs and 429 when the per-IP
+   creation limit is hit (sliding window, 10/10min, in memory — limitation documented below).
+   Security headers on every response, and a friendlier 404 page.
 
 ## What I Would Do With More Time
 

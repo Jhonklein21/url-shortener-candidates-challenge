@@ -1,32 +1,52 @@
-import { Form, useActionData } from "react-router";
+import { data, Form, useActionData } from "react-router";
 import type { Route } from "./+types/_index";
 import { urlSchema } from "@url-shortener/engine";
 import { getPublicUrl } from "../server/config.server";
 import { LinkService } from "../server/services/link-service.server";
 import { PrismaLinkRepository } from "../server/repositories/prisma-link-repository.server";
 import { prisma } from "../server/db.server";
+import { creationRateLimiter, getClientIp } from "../server/rate-limit.server";
 
-export function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
+  const service = new LinkService(new PrismaLinkRepository(prisma));
+  const [links, stats] = await Promise.all([
+    service.listLinks(),
+    service.getStats(),
+  ]);
   return {
     baseUrl: `${getPublicUrl(request)}/s/`,
+    links,
+    stats,
   };
 }
 
+type ActionData = { error?: string; shortenedUrl?: string };
+
 export async function action({ request }: Route.ActionArgs) {
+  if (!creationRateLimiter.isAllowed(getClientIp(request))) {
+    return data<ActionData>(
+      { error: "Too many links created. Try again in a few minutes." },
+      { status: 429 },
+    );
+  }
+
   const formData = await request.formData();
   const rawUrl = formData.get("url");
 
   const parsed = urlSchema.safeParse(typeof rawUrl === "string" ? rawUrl : "");
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid URL" };
+    return data<ActionData>(
+      { error: parsed.error.issues[0]?.message ?? "Invalid URL" },
+      { status: 400 },
+    );
   }
 
   const service = new LinkService(new PrismaLinkRepository(prisma));
   const link = await service.createShortLink(parsed.data);
 
-  return {
+  return data<ActionData>({
     shortenedUrl: `${getPublicUrl(request)}/s/${link.code}`,
-  };
+  });
 }
 
 export function meta({}: Route.MetaArgs) {

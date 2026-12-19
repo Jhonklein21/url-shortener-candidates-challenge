@@ -11,4 +11,9 @@ export { urlSchema, MAX_URL_LENGTH } from "./url";
 export type { ValidUrl } from "./url";
 
 export { DuplicateCodeError } from "./link";
-export type { CreateLinkInput, LinkRepository, ShortLink } from "./link";
+export type {
+  CreateLinkInput,
+  LinkRepository,
+  LinkStats,
+  ShortLink,
+} from "./link";

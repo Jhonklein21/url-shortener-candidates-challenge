@@ -2,6 +2,7 @@ import { DuplicateCodeError } from "@url-shortener/engine";
 import type {
   CreateLinkInput,
   LinkRepository,
+  LinkStats,
   ShortLink,
 } from "@url-shortener/engine";
 
@@ -53,5 +54,13 @@ export class InMemoryLinkRepository implements LinkRepository {
     return [...store.values()]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, limit);
+  }
+
+  async stats(): Promise<LinkStats> {
+    let totalClicks = 0;
+    for (const link of store.values()) {
+      totalClicks += link.clicks;
+    }
+    return { totalLinks: store.size, totalClicks };
   }
 }

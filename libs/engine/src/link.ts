@@ -11,6 +11,11 @@ export interface ShortLink {
   createdAt: Date;
 }
 
+export interface LinkStats {
+  totalLinks: number;
+  totalClicks: number;
+}
+
 /** Thrown by repositories when the unique code constraint is violated. */
 export class DuplicateCodeError extends Error {
   constructor(readonly code: string) {
@@ -29,4 +34,5 @@ export interface LinkRepository {
   findByCode(code: string): Promise<ShortLink | null>;
   incrementClicks(code: string, clickedAt: Date): Promise<ShortLink | null>;
   list(limit: number): Promise<ShortLink[]>;
+  stats(): Promise<LinkStats>;
 }

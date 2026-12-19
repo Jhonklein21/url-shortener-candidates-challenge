@@ -48,3 +48,22 @@
   generated client resolves from node_modules in the Docker production stage; InMemoryLinkRepository
   stays as the test double — two implementations of one port prove the abstraction.
 - Commit: (see git log)
+
+## Step 3+4 — Listing/stats routes, status codes and abuse protection
+
+- Goal/plan: loader returns recent links + aggregate stats; action returns real status codes
+  (400 invalid URL, 429 rate limited) that render as inline form errors; sliding-window rate
+  limiter per IP with injectable clock; security headers and friendlier 404.
+- Representative prompt(s): "How do I return a 400 status from a React Router action so the
+  error still shows as form data instead of hitting the ErrorBoundary?"
+- AI output accepted/adjusted/rejected: `data()` helper suggested and accepted, but the first
+  draft annotated the action return type directly, which collides with RR7's branded
+  `DataWithResponseInit` type — fixed by typing the generic on each `data<T>()` call instead
+  (typecheck errors guided the correction).
+- Verification: `pnpm typecheck` OK; `pnpm test` green (rate limiter: limit, per-key isolation,
+  window expiry, IP extraction); manual curl: 400 for ftp://, 429 on 11th creation, all four
+  security headers present.
+- Own decision/tradeoff: stats computed server-side with Prisma count/aggregate rather than
+  client-side sums over the page list; in-memory rate limiter over Redis (documented as
+  production follow-up, single-process delivery).
+- Commit: (see git log)
