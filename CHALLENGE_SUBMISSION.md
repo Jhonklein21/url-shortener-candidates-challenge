@@ -14,6 +14,12 @@ Refactor delivered in blocks, one commit per block (see `git log`):
    retry, resolution with click tracking, listing), `getPublicUrl` kept outside the domain,
    and routes that only parse input and map responses. Temporary in-memory repository keeps
    the flow working; Prisma replaces it in the next block.
+3. **Persistence with Prisma + SQLite**: `Link` model with `@unique` code, initial migration,
+   PrismaClient singleton, and `PrismaLinkRepository` mapping infra errors to domain vocabulary
+   (P2002 → `DuplicateCodeError` retry, P2025 → null). Atomic click counting via a single
+   `UPDATE ... increment` (no read-modify-write race). SQLite was chosen so the reviewer runs
+   one command with zero infrastructure; the repository port makes a later switch to Postgres
+   a config change.
 
 ## What I Would Do With More Time
 

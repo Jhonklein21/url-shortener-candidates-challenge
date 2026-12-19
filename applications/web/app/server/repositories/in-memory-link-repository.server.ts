@@ -10,12 +10,10 @@ const store = new Map<string, ShortLink>();
 /**
  * In-memory implementation of the LinkRepository port.
  *
- * Temporary: keeps the app fully functional after the domain refactor and
- * proves the port is honest (any implementation works). It is replaced by
- * the Prisma repository in the next step. State lives in a module-level
- * Map, so all requests in a process share it, matching the baseline
- * behavior — including its loss on restart, which is the exact defect
- * persistence fixes.
+ * Used as the test double for unit-testing the service layer: it exercises
+ * the exact port contract (including DuplicateCodeError) with zero
+ * infrastructure. Production code uses PrismaLinkRepository; the fact that
+ * both plug into the same port is the proof of the abstraction.
  */
 export class InMemoryLinkRepository implements LinkRepository {
   async create(input: CreateLinkInput): Promise<ShortLink> {

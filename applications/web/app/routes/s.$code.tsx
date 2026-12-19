@@ -2,7 +2,8 @@ import { redirect } from "react-router";
 import type { Route } from "./+types/s.$code";
 import { codeSchema } from "@url-shortener/engine";
 import { LinkService } from "../server/services/link-service.server";
-import { InMemoryLinkRepository } from "../server/repositories/in-memory-link-repository.server";
+import { PrismaLinkRepository } from "../server/repositories/prisma-link-repository.server";
+import { prisma } from "../server/db.server";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const parsed = codeSchema.safeParse(params.code);
@@ -11,7 +12,7 @@ export async function loader({ params }: Route.LoaderArgs) {
     throw new Response("Not Found", { status: 404 });
   }
 
-  const service = new LinkService(new InMemoryLinkRepository());
+  const service = new LinkService(new PrismaLinkRepository(prisma));
   const link = await service.resolveAndTrack(parsed.data);
   if (!link) {
     throw new Response("Not Found", { status: 404 });

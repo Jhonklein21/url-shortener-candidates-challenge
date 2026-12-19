@@ -28,4 +28,23 @@
   POST /?index creates a link, GET /s/:code → 302, javascript: rejected, 404 for invalid codes.
 - Own decision/tradeoff: injectable rng for deterministic tests; `?index` is React Router's convention
   for index-route actions (the initial 405 was curl omitting ?index, not an app bug).
-- Commit: refactor(engine) pure domain commit (see git log)
+- Commit: b813770 refactor(engine) pure domain commit (see git log)
+
+## Step 2 — Prisma persistence + repository adapter
+
+- Goal/plan: add Prisma 6 + SQLite, schema/migration, PrismaClient singleton, PrismaLinkRepository
+  (P2002 → DuplicateCodeError, P2025 → null), swap routes to it, service unit tests + repo
+  integration tests, early Docker gate.
+- Representative prompt(s): "Map Prisma error codes to domain errors in a LinkRepository adapter";
+  "Write a Prisma repository integration test against a throwaway SQLite file".
+- AI output accepted/adjusted/rejected: adapter and integration test accepted; pinned Prisma to v6
+  (v7 requires prisma.config.ts + driver adapter for SQLite — out of the timebox); added
+  `onlyBuiltDependencies` to pnpm-workspace.yaml because pnpm 10 blocks postinstall scripts, which
+  would leave Prisma engines missing both locally and in Docker (verified in the install log).
+- Verification: `pnpm test` 25/25; `pnpm typecheck` OK; manual smoke: create link → restart dev
+  server → link still resolves (SQLite persisted); clicks=3 recorded after 3 redirects; `docker
+  compose build` green.
+- Own decision/tradeoff: keep PrismaClient external to the server bundle (vite ssr.external) so the
+  generated client resolves from node_modules in the Docker production stage; InMemoryLinkRepository
+  stays as the test double — two implementations of one port prove the abstraction.
+- Commit: (see git log)

@@ -3,7 +3,8 @@ import type { Route } from "./+types/_index";
 import { urlSchema } from "@url-shortener/engine";
 import { getPublicUrl } from "../server/config.server";
 import { LinkService } from "../server/services/link-service.server";
-import { InMemoryLinkRepository } from "../server/repositories/in-memory-link-repository.server";
+import { PrismaLinkRepository } from "../server/repositories/prisma-link-repository.server";
+import { prisma } from "../server/db.server";
 
 export function loader({ request }: Route.LoaderArgs) {
   return {
@@ -20,7 +21,7 @@ export async function action({ request }: Route.ActionArgs) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid URL" };
   }
 
-  const service = new LinkService(new InMemoryLinkRepository());
+  const service = new LinkService(new PrismaLinkRepository(prisma));
   const link = await service.createShortLink(parsed.data);
 
   return {
