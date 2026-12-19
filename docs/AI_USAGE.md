@@ -21,14 +21,14 @@
 - Representative prompt(s): "Design the LinkRepository port and the service use cases";
   "Write URL validation tests covering javascript:, data:, credentials and length".
 - AI output accepted/adjusted/rejected: port/service structure with bounded collision retry accepted;
-  hostname validation corrected (reject empty labels like `https://.com`) and one badly-designed
-  reserved-codes test fixed; decided to add a temporary in-memory repository so every commit keeps
-  the tree green (the port is proven with two implementations).
+  hostname validation corrected (reject hosts without a valid domain, e.g. `https://.com`) and one
+  badly-designed reserved-codes test fixed; decided to add an in-memory repository so every commit
+  keeps the tree green.
 - Verification: `pnpm test` 14/14 green; `pnpm typecheck` OK; manual curl smoke:
   POST /?index creates a link, GET /s/:code → 302, javascript: rejected, 404 for invalid codes.
 - Own decision/tradeoff: injectable rng for deterministic tests; `?index` is React Router's convention
   for index-route actions (the initial 405 was curl omitting ?index, not an app bug).
-- Commit: b813770 refactor(engine) pure domain commit (see git log)
+- Commit: b813770 refactor(engine): pure domain with collision-resistant codes and URL validation
 
 ## Step 2 — Prisma persistence + repository adapter
 
@@ -47,7 +47,7 @@
 - Own decision/tradeoff: keep PrismaClient external to the server bundle (vite ssr.external) so the
   generated client resolves from node_modules in the Docker production stage; InMemoryLinkRepository
   stays as the test double — two implementations of one port prove the abstraction.
-- Commit: (see git log)
+- Commit: 998ac4e feat(persistence): persist links with Prisma and retry code collisions
 
 ## Step 3+4 — Listing/stats routes, status codes and abuse protection
 
@@ -60,13 +60,14 @@
   draft annotated the action return type directly, which collides with RR7's branded
   `DataWithResponseInit` type — fixed by typing the generic on each `data<T>()` call instead
   (typecheck errors guided the correction).
-- Verification: `pnpm typecheck` OK; `pnpm test` green (rate limiter: limit, per-key isolation,
-  window expiry, IP extraction); manual curl: 400 for ftp://, 429 on 11th creation, all four
-  security headers present.
+- Verification: `pnpm typecheck` OK; `pnpm test` green — 31 tests total by this point (rate limiter:
+  limit, per-key isolation, window expiry, IP extraction); manual curl: 400 for ftp://, 429 on 11th
+  creation, all four security headers present on document responses.
 - Own decision/tradeoff: stats computed server-side with Prisma count/aggregate rather than
   client-side sums over the page list; in-memory rate limiter over Redis (documented as
-  production follow-up, single-process delivery).
-- Commit: (see git log)
+  production follow-up, single-process delivery); x-forwarded-for is spoofable without a trusted
+  proxy, so rate limiting is a deterrent, not a guarantee.
+- Commit: f44dd8f feat(routes): listing with stats, status codes and abuse protection
 
 ## Step 5 — Reusable UI with Radix primitives
 
@@ -81,9 +82,9 @@
 - Verification: `pnpm typecheck` OK; SSR smoke shows header, form, stats badges and table rows;
   POST still returns the short link rendered inside the success alert.
 - Own decision/tradeoff: skipped the shadcn CLI (monorepo friction in the timebox) and built the
-  five primitives directly on Radix Slot/Label + cva + cn(); loading state via `useNavigation`
+  six primitives directly on Radix Slot/Label + cva + cn(); loading state via `useNavigation`
   instead of custom pending flags.
-- Commit: (see git log)
+- Commit: 78ae829 feat(ui): clean reusable components with Radix primitives and link stats
 
 ## Step 6 — Docker delivery
 
@@ -99,4 +100,16 @@
   stats show 1 link / 3 clicks (volume).
 - Own decision/tradeoff: single service + volume instead of a Postgres container; migrations run
   idempotently at every boot so reviewers never need a manual step.
-- Commit: (see git log)
+- Commit: 41e05b2 build(docker): generate client, migrate on start and persist SQLite volume
+
+## Post-pass — Security headers on the 302 redirect
+
+- Goal/plan: a final review pass found the security headers were NOT on the loader's 302
+  redirect (route headers() only decorates document responses, not redirects thrown from
+  loaders). Fixed in its own commit so the git history stays traceable and atomic.
+- AI output accepted/adjusted/rejected: the issue was caught by my own review pass, not by the AI.
+- Verification: curl on the redirect — all four headers present, still 302; `pnpm typecheck` OK.
+- Own decision/tradeoff: the four headers were duplicated between root headers() and the redirect,
+  so they were extracted into a shared SECURITY_HEADERS constant (server/security-headers.server.ts)
+  used by both — the policy lives in one place.
+- Commit: 2b0606c fix(web): add security headers to 302 redirect
