@@ -84,3 +84,19 @@
   five primitives directly on Radix Slot/Label + cva + cn(); loading state via `useNavigation`
   instead of custom pending flags.
 - Commit: (see git log)
+
+## Step 6 — Docker delivery
+
+- Goal/plan: make the solution run and persist on Docker: openssl for Prisma engines on alpine,
+  prisma dir copied to production, `migrate deploy` at startup, SQLite on a named volume,
+  updated README Docker Setup.
+- Representative prompt(s): "What does Prisma 6 need to run on node:20-alpine (engines, openssl)?"
+- AI output accepted/adjusted/rejected: openssl + migrate-deploy entrypoint accepted; adjusted the
+  DATABASE_URL to an absolute path inside the volume (relative paths resolve against the schema
+  dir and would point outside the mount).
+- Verification: `docker compose up --build` → migration applied on first boot; created link → 302;
+  `docker compose restart` → still 302 and clicks persist; `docker compose down` + `up` → still 302,
+  stats show 1 link / 3 clicks (volume).
+- Own decision/tradeoff: single service + volume instead of a Postgres container; migrations run
+  idempotently at every boot so reviewers never need a manual step.
+- Commit: (see git log)

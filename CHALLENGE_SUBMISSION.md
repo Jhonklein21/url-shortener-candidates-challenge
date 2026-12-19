@@ -29,6 +29,9 @@ Refactor delivered in blocks, one commit per block (see `git log`):
    Card, Alert, Badge, Label), a shorten form with loading state (`useNavigation`), inline error
    feedback (`aria-live`), copy-to-clipboard, and a links table showing short link, original URL,
    clicks, last click and creation date with an empty state. SSR-rendered and responsive.
+6. **Docker delivery**: openssl for Prisma engines on alpine, `prisma generate` during build,
+   `migrate deploy` applied automatically at startup, and SQLite stored on a named volume so data
+   survives `restart` and `down`/`up`. README Docker Setup updated and verified end-to-end.
 
 ## What I Would Do With More Time
 
