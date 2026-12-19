@@ -8,6 +8,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { SECURITY_HEADERS } from "./server/security-headers.server";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -23,17 +24,9 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-/**
- * Security headers applied to every response. Short links are open
- * redirects by design, so the service should never be framed or sniffed.
- */
+/** Security headers on every document response (see security-headers.server.ts). */
 export function headers() {
-  return {
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  };
+  return SECURITY_HEADERS;
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
