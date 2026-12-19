@@ -1,15 +1,26 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/s.$code";
-import { shortenedUrls } from "@url-shortener/engine";
+import { codeSchema } from "@url-shortener/engine";
+import { LinkService } from "../server/services/link-service.server";
+import { InMemoryLinkRepository } from "../server/repositories/in-memory-link-repository.server";
 
-export function loader({ params }: Route.LoaderArgs) {
-  const { code } = params;
-
-  const url = shortenedUrls.get(code);
-
-  if (!url) {
+export async function loader({ params }: Route.LoaderArgs) {
+  const parsed = codeSchema.safeParse(params.code);
+  if (!parsed.success) {
+    // Invalid format never reaches the database.
     throw new Response("Not Found", { status: 404 });
   }
 
-  return redirect(url);
+  const service = new LinkService(new InMemoryLinkRepository());
+  const link = await service.resolveAndTrack(parsed.data);
+  if (!link) {
+    throw new Response("Not Found", { status: 404 });
+  }
+
+  // 302 so the browser still requests the short URL on repeat visits and
+  // every click is counted; no-store so browsers/caches never skip that.
+  return redirect(link.url, {
+    status: 302,
+    headers: { "Cache-Control": "no-store" },
+  });
 }

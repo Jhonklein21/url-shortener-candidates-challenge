@@ -1,31 +1,30 @@
 import { Form, useActionData } from "react-router";
 import type { Route } from "./+types/_index";
-import {
-  baseUrl,
-  shortenedUrls,
-  generateShortCode,
-} from "@url-shortener/engine";
+import { urlSchema } from "@url-shortener/engine";
+import { getPublicUrl } from "../server/config.server";
+import { LinkService } from "../server/services/link-service.server";
+import { InMemoryLinkRepository } from "../server/repositories/in-memory-link-repository.server";
 
-export function loader() {
+export function loader({ request }: Route.LoaderArgs) {
   return {
-    baseUrl: baseUrl ? baseUrl + "/s/" : "-",
+    baseUrl: `${getPublicUrl(request)}/s/`,
   };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
-  const url = formData.get("url") as string;
+  const rawUrl = formData.get("url");
 
-  if (!url) {
-    return { error: "URL is required" };
+  const parsed = urlSchema.safeParse(typeof rawUrl === "string" ? rawUrl : "");
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid URL" };
   }
 
-  const shortCode = generateShortCode();
-
-  shortenedUrls.set(shortCode, url);
+  const service = new LinkService(new InMemoryLinkRepository());
+  const link = await service.createShortLink(parsed.data);
 
   return {
-    shortenedUrl: `${baseUrl}/s/${shortCode}`,
+    shortenedUrl: `${getPublicUrl(request)}/s/${link.code}`,
   };
 }
 
